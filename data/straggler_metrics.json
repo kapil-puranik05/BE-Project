@@ -1,0 +1,92 @@
+{
+  "note": "Measured on simulated telemetry, not on real FL clients.",
+  "rows": {
+    "train": 57117,
+    "validation": 11336,
+    "test": 11762
+  },
+  "test_straggler_rate": 0.0222,
+  "model": {
+    "threshold": 0.4997,
+    "precision": 0.8427,
+    "recall": 0.8621,
+    "f1": 0.8523,
+    "average_precision": 0.9315,
+    "confusion": {
+      "tn": 11459,
+      "fp": 42,
+      "fn": 36,
+      "tp": 225
+    }
+  },
+  "rule_vs_cohort": {
+    "threshold": 1.8378,
+    "precision": 0.1808,
+    "recall": 0.433,
+    "f1": 0.2551,
+    "average_precision": 0.2445,
+    "confusion": {
+      "tn": 10989,
+      "fp": 512,
+      "fn": 148,
+      "tp": 113
+    }
+  },
+  "rule_vs_own_past": {
+    "threshold": 1.5944,
+    "precision": 0.4155,
+    "recall": 0.6973,
+    "f1": 0.5207,
+    "average_precision": 0.528,
+    "confusion": {
+      "tn": 11245,
+      "fp": 256,
+      "fn": 79,
+      "tp": 182
+    }
+  },
+  "learning_curve": [
+    {
+      "train_runs": 5,
+      "train_rows": 740,
+      "f1": 0.6722,
+      "average_precision": 0.7232
+    },
+    {
+      "train_runs": 10,
+      "train_rows": 2009,
+      "f1": 0.771,
+      "average_precision": 0.8451
+    },
+    {
+      "train_runs": 25,
+      "train_rows": 4753,
+      "f1": 0.8244,
+      "average_precision": 0.8816
+    },
+    {
+      "train_runs": 50,
+      "train_rows": 9692,
+      "f1": 0.8242,
+      "average_precision": 0.918
+    },
+    {
+      "train_runs": 100,
+      "train_rows": 20262,
+      "f1": 0.8336,
+      "average_precision": 0.9261
+    },
+    {
+      "train_runs": 200,
+      "train_rows": 40260,
+      "f1": 0.8337,
+      "average_precision": 0.925
+    },
+    {
+      "train_runs": 280,
+      "train_rows": 57117,
+      "f1": 0.8523,
+      "average_precision": 0.9315
+    }
+  ]
+}

@@ -2,3 +2,6 @@ review-3.pdf
 venv/
 __pycache__/
 *.pyc
+# Regenerate with telemetry_generator.py and straggler_model.py
+data/straggler_telemetry.csv
+models/

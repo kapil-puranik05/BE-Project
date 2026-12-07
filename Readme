@@ -1,4 +1,20 @@
-Run the following:
-!pip install requirements.txt
-source venv/bin/activate
+FedLineage quick start (see README.md for full documentation)
+
+Create and activate a virtual environment:
+python -m venv venv
+venv\Scriptsctivate          (Windows)
+source venv/bin/activate       (Linux/macOS)
+
+Install dependencies:
+pip install -r requirements.txt
+
+Generate the demo data:
 python simulation.py
+python lineage.py
+
+Train the straggler detection model (optional):
+python telemetry_generator.py
+python straggler_model.py
+
+Start the dashboard:
+streamlit run app.py
