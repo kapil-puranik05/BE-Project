@@ -105,14 +105,14 @@ def build_lineage_graph(clients, rounds):
 
 
 def lineage_payload(G, clients, rounds):
-    client_ids = sorted(clients["client_id"].unique().tolist())
     models = []
     for r in sorted(rounds["round"].astype(int).unique().tolist()):
         rrow = rounds.loc[rounds["round"] == r].iloc[0]
+        participants = clients.loc[clients["round"] == r, "client_id"]
         models.append({
             "model": f"Global_V{r}",
             "round": int(r),
-            "clients": client_ids,
+            "clients": sorted(participants.unique().tolist()),
             "global_accuracy": float(rrow["global_accuracy"]),
             "global_loss": float(rrow["global_loss"]),
         })
@@ -157,6 +157,21 @@ def find_anomaly(clients, rounds):
     }
 
 
+def straggler_rounds(clients):
+    """Rounds in which at least one client is marked as a straggler."""
+    flagged = clients.loc[clients["status"] == "straggler", "round"]
+    return sorted(flagged.astype(int).unique().tolist())
+
+
+def largest_change(rounds, column, direction):
+    """Row with the biggest round-to-round drop (-1) or rise (+1), or None."""
+    ordered = rounds.sort_values("round")
+    change = ordered[column].diff() * direction
+    if not (change > 0).any():
+        return None
+    return ordered.loc[change.idxmax()]
+
+
 def write_lineage_json(payload, data_dir=DATA_DIR):
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, "lineage.json")
@@ -166,8 +181,10 @@ def write_lineage_json(payload, data_dir=DATA_DIR):
 
 
 def subgraph_nodes(G, round_num):
-    """Nodes needed to show Client -> Update -> Round -> Global Model for one version."""
+    """Nodes behind one version: its clients, updates, round and previous version."""
     keep = {round_node(round_num), model_node(round_num)}
+    if model_node(round_num - 1) in G:
+        keep.add(model_node(round_num - 1))
     for nid, data in G.nodes(data=True):
         if data.get("kind") == "update" and int(data.get("round", -1)) == int(round_num):
             keep.add(nid)
@@ -189,6 +206,8 @@ def lineage_figure(G, round_num):
         model_node(round_num): (0.0, 3.0),
         round_node(round_num): (0.0, 2.0),
     }
+    if model_node(round_num - 1) in sub:
+        pos[model_node(round_num - 1)] = (-1.8, 2.0)
     for i, uid in enumerate(updates):
         cid = sub.nodes[uid]["client_id"]
         pos[uid] = (xs[i], 1.0)
@@ -271,7 +290,7 @@ def lineage_figure(G, round_num):
         font=dict(family="Inter,sans-serif", color="#CBD5E1", size=12),
         margin=dict(l=24, r=24, t=24, b=24),
         height=460,
-        xaxis=dict(visible=False, range=[min(xs) - 1.1, max(xs) + 1.1] if xs else [-2, 2]),
+        xaxis=dict(visible=False, range=[min(xs[0], -1.8) - 1.1, max(xs[-1], 1.8) + 1.1]),
         yaxis=dict(visible=False, range=[-0.45, 3.55]),
         hoverlabel=dict(bgcolor="#1A2035", bordercolor=ACCENT_BLUE, font_color="#E2E8F0"),
     )

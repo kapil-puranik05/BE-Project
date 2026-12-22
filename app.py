@@ -17,8 +17,6 @@ import lineage as lineage_mod
 EXPERIMENT_ID  = "FL_EXP_001"
 DATASET        = "CIFAR-100"
 ALGORITHM      = "FedAvg"
-ANOMALY_ROUNDS = {6, 7}
-STRAGGLER_ID   = "C3"
 DATA_DIR       = pathlib.Path("data")
 
 # ── Colour palette ───────────────────────────────────────────────────────────
@@ -141,6 +139,7 @@ except FileNotFoundError as exc:
 
 LINEAGE_GRAPH = lineage_mod.build_lineage_graph(clients_df, rounds_df)
 LINEAGE_ANOMALY = lineage_mod.find_anomaly(clients_df, rounds_df)
+STRAGGLER_ROUNDS = lineage_mod.straggler_rounds(clients_df)
 
 # ── Plotly helpers ────────────────────────────────────────────────────────────
 def base_layout(**kw):
@@ -157,9 +156,10 @@ def base_layout(**kw):
     return d
 
 def anomaly_vrect(fig):
-    fig.add_vrect(x0=5.5, x1=7.5, fillcolor="rgba(255,92,108,0.08)", layer="below", line_width=0,
-                  annotation_text="Straggler\nanomaly", annotation_position="top left",
-                  annotation_font=dict(color="#FF8A96", size=10))
+    for r in STRAGGLER_ROUNDS:
+        fig.add_vrect(x0=r - 0.5, x1=r + 0.5, fillcolor="rgba(255,92,108,0.08)", layer="below", line_width=0,
+                      annotation_text="Straggler", annotation_position="top left",
+                      annotation_font=dict(color="#FF8A96", size=10))
     return fig
 
 def kpi_card(label, value, sub="", dot_color=None):
@@ -236,15 +236,16 @@ if page == "🏠  Overview":
             mode="lines+markers", line=dict(color=ACCENT_TEAL,width=2.5),
             marker=dict(size=7,color=ACCENT_TEAL,line=dict(width=1.5,color="#0D1117")),
             hovertemplate="Round %{x}<br>Accuracy: %{y:.1f}%<extra></extra>"))
-        dip = rounds_df.loc[rounds_df["global_accuracy"].idxmin()]
-        fig.add_trace(go.Scatter(x=[dip["round"]], y=[dip["global_accuracy"]],
-            mode="markers", marker=dict(size=13,color=ACCENT_RED,symbol="x",line=dict(width=2,color=ACCENT_RED)),
-            hovertemplate="Dip — Round %{x}: %{y:.1f}%<extra></extra>", showlegend=False))
+        dip = lineage_mod.largest_change(rounds_df, "global_accuracy", -1)
+        if dip is not None:
+            fig.add_trace(go.Scatter(x=[dip["round"]], y=[dip["global_accuracy"]],
+                mode="markers", marker=dict(size=13,color=ACCENT_RED,symbol="x",line=dict(width=2,color=ACCENT_RED)),
+                hovertemplate="Dip — Round %{x}: %{y:.1f}%<extra></extra>", showlegend=False))
         anomaly_vrect(fig)
         fig.update_layout(**base_layout(yaxis_title="Accuracy (%)",xaxis_title="Round",height=300,showlegend=False,
             xaxis=dict(tickmode="linear",tick0=1,dtick=1,gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
             yaxis=dict(range=[60,92],gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR)))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with col_l:
         st.markdown('<div class="section-title">Global Training Loss</div>', unsafe_allow_html=True)
@@ -254,39 +255,45 @@ if page == "🏠  Overview":
             marker=dict(size=7,color=ACCENT_AMBER,line=dict(width=1.5,color="#0D1117")),
             fill="tozeroy", fillcolor="rgba(255,179,71,0.07)",
             hovertemplate="Round %{x}<br>Loss: %{y:.3f}<extra></extra>"))
-        spike = rounds_df.loc[rounds_df["global_loss"].idxmax()]
-        fig2.add_trace(go.Scatter(x=[spike["round"]], y=[spike["global_loss"]],
-            mode="markers", marker=dict(size=13,color=ACCENT_RED,symbol="x",line=dict(width=2,color=ACCENT_RED)),
-            hovertemplate="Spike — Round %{x}: %{y:.3f}<extra></extra>", showlegend=False))
+        spike = lineage_mod.largest_change(rounds_df, "global_loss", 1)
+        if spike is not None:
+            fig2.add_trace(go.Scatter(x=[spike["round"]], y=[spike["global_loss"]],
+                mode="markers", marker=dict(size=13,color=ACCENT_RED,symbol="x",line=dict(width=2,color=ACCENT_RED)),
+                hovertemplate="Spike — Round %{x}: %{y:.3f}<extra></extra>", showlegend=False))
         anomaly_vrect(fig2)
         fig2.update_layout(**base_layout(yaxis_title="Loss",xaxis_title="Round",height=300,showlegend=False,
             xaxis=dict(tickmode="linear",tick0=1,dtick=1,gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
             yaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR)))
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
     # Comm overhead
     st.markdown('<div class="section-title">Communication Overhead by Round (MB)</div>', unsafe_allow_html=True)
-    bar_cols = [ACCENT_RED if r in ANOMALY_ROUNDS else ACCENT_BLUE for r in rounds_df["round"]]
+    bar_cols = [ACCENT_RED if r in STRAGGLER_ROUNDS else ACCENT_BLUE for r in rounds_df["round"]]
     fig3 = go.Figure()
     fig3.add_trace(go.Bar(x=rounds_df["round"], y=rounds_df["communication_mb"],
         marker_color=bar_cols, marker_line=dict(width=0), opacity=0.85,
         hovertemplate="Round %{x}<br>Comm: %{y:.1f} MB<extra></extra>"))
-    fig3.add_annotation(x=6.5, y=rounds_df["communication_mb"].max()+0.2,
-        text="<b>Anomaly rounds</b>", showarrow=False, font=dict(color=ACCENT_RED,size=10))
+    for r in STRAGGLER_ROUNDS:
+        fig3.add_annotation(x=r, y=rounds_df["communication_mb"].max()+0.6,
+            text="<b>Straggler</b>", showarrow=False, font=dict(color=ACCENT_RED,size=10))
     fig3.update_layout(**base_layout(yaxis_title="Communication (MB)",xaxis_title="Round",height=260,showlegend=False,
         xaxis=dict(tickmode="linear",tick0=1,dtick=1,gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
         yaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR)))
-    st.plotly_chart(fig3, use_container_width=True)
+    st.plotly_chart(fig3, width="stretch")
 
-    st.markdown("""<div class="info-box">
+    if LINEAGE_ANOMALY:
+        anomaly_note = (f"Client <strong>{LINEAGE_ANOMALY['client']}</strong> is marked as a straggler in "
+                        f"<strong>Round {LINEAGE_ANOMALY['round']}</strong>. Open Model Lineage to trace the "
+                        "affected model version. The match in timing does not prove the cause.")
+    else:
+        anomaly_note = "No client is marked as a straggler in this run."
+    st.markdown(f"""<div class="info-box">
         <strong>🔍 About FedLineage</strong><br>
         Traditional FL systems report only final model accuracy. FedLineage augments this with
         execution metadata — per-client CPU/memory/bandwidth telemetry, training latency,
         communication overhead, and lineage provenance — so teams can diagnose <em>why</em>
         a model performed the way it did, not just <em>how well</em>.<br><br>
-        The accuracy dip at <strong>Round 7</strong> is directly linked to client <strong>C3</strong>
-        entering a straggler state (high CPU, low bandwidth, elevated loss).
-        FedLineage surfaces this connection automatically.
+        {anomaly_note}
     </div>""", unsafe_allow_html=True)
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -362,15 +369,15 @@ elif page == "💻  Client Health":
         fig_tt.update_layout(**base_layout(yaxis_title="Training Time (s)",xaxis_title="Client",height=300,showlegend=False,
             xaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
             yaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR,range=[0,sd["training_time"].max()*1.22])))
-        st.plotly_chart(fig_tt, use_container_width=True)
+        st.plotly_chart(fig_tt, width="stretch")
 
         st.markdown(f'<div class="section-title">Resource Radar — Round {selected_round}</div>', unsafe_allow_html=True)
-        radar_cats = ["CPU %","Memory %","Bandwidth×10","TrainTime÷4","Loss×100"]
+        radar_cats = ["CPU %","Memory %","Bandwidth×10","TrainTime×2.5","Loss×100"]
         fig_r = go.Figure()
         for _, row in sd.iterrows():
             vals = [row["cpu_usage"], row["memory_usage"],
                     min(100,row["network_bandwidth"]*10),
-                    min(100,row["training_time"]/4*10),
+                    min(100,row["training_time"]*2.5),
                     min(100,row["local_loss"]*100)]
             cats  = radar_cats + [radar_cats[0]]
             vvals = vals + [vals[0]]
@@ -386,7 +393,7 @@ elif page == "💻  Client Health":
             paper_bgcolor=PAPER_BG, font=dict(family="Inter,sans-serif",color="#CBD5E1",size=11),
             margin=dict(l=30,r=30,t=30,b=30), height=310,
             legend=dict(bgcolor="rgba(16,20,38,0.7)",bordercolor="rgba(99,120,255,0.25)",borderwidth=1,font=dict(size=10)))
-        st.plotly_chart(fig_r, use_container_width=True)
+        st.plotly_chart(fig_r, width="stretch")
 
 # ═════════════════════════════════════════════════════════════════════════════
 # PAGE 3 — EXPERIMENT COMPARISON
@@ -447,7 +454,7 @@ elif page == "🧪  Experiment Comparison":
         fa.update_layout(**base_layout(yaxis_title="Final Accuracy (%)",xaxis_title="Experiment",height=310,showlegend=False,
             xaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
             yaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR,range=[75,max_acc*1.1])))
-        st.plotly_chart(fa, use_container_width=True)
+        st.plotly_chart(fa, width="stretch")
 
     with ch2:
         st.markdown('<div class="section-title">Training Time Comparison (min)</div>', unsafe_allow_html=True)
@@ -460,7 +467,7 @@ elif page == "🧪  Experiment Comparison":
         ft.update_layout(**base_layout(yaxis_title="Training Time (min)",xaxis_title="Experiment",height=310,showlegend=False,
             xaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
             yaxis=dict(gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR,range=[100,exp["total_training_time"].max()*1.15])))
-        st.plotly_chart(ft, use_container_width=True)
+        st.plotly_chart(ft, width="stretch")
 
     st.markdown('<div class="section-title">Accuracy vs. Communication Overhead</div>', unsafe_allow_html=True)
     fs = go.Figure()
@@ -478,7 +485,7 @@ elif page == "🧪  Experiment Comparison":
     fs.update_layout(**base_layout(xaxis_title="Communication Overhead (MB)",yaxis_title="Final Accuracy (%)",height=300,
         xaxis=dict(range=[exp["communication_mb"].min()-1,exp["communication_mb"].max()+1],gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR),
         yaxis=dict(range=[80,max_acc+2],gridcolor=GRID_COLOR,zerolinecolor=GRID_COLOR)))
-    st.plotly_chart(fs, use_container_width=True)
+    st.plotly_chart(fs, width="stretch")
 
     best_acc = exp.loc[exp["final_accuracy"].idxmax(),"experiment_id"]
     best_eff = exp.loc[exp["total_training_time"].idxmin(),"experiment_id"]
@@ -526,7 +533,7 @@ elif page == "🧬  Model Lineage":
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown(f'<div class="section-title">Lineage Graph — Global Model V{selected_round}</div>', unsafe_allow_html=True)
     fig_lin = lineage_mod.lineage_figure(LINEAGE_GRAPH, selected_round)
-    st.plotly_chart(fig_lin, use_container_width=True)
+    st.plotly_chart(fig_lin, width="stretch")
 
     st.markdown("""<div class="info-box">
         Relationship shown: <strong>Client → Update → Round → Global Model</strong>.
@@ -563,8 +570,9 @@ elif page == "🧬  Model Lineage":
             claim a causal algorithm.
         </div>""", unsafe_allow_html=True)
     else:
+        hint = f"Select <strong>V{LINEAGE_ANOMALY['round']}</strong> to inspect the simulated anomaly path." if LINEAGE_ANOMALY else ""
         st.markdown(f"""<div class="info-box">
             No straggler flag on <strong>Global Model V{selected_round}</strong>.
             All contributing client updates in this round are marked healthy.
-            Select <strong>V{LINEAGE_ANOMALY['round'] if LINEAGE_ANOMALY else 7}</strong> to inspect the simulated anomaly path.
+            {hint}
         </div>""", unsafe_allow_html=True)

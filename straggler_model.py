@@ -46,8 +46,8 @@ def build_features(df):
     X = ordered[METRICS].astype(float)
     for m in METRICS:
         cohort = ordered.groupby(["_run", "round"])[m].transform("median")
-        past = ordered.groupby(["_run", "client_id"])[m].transform(
-            lambda s: s.shift().expanding().median())
+        so_far = ordered.groupby(["_run", "client_id"])[m].expanding().median()
+        past = so_far.groupby(level=[0, 1]).shift().droplevel([0, 1])
         X[f"{m}_vs_cohort"] = ordered[m] / cohort
         X[f"{m}_vs_past"] = ordered[m] / past  # NaN in a client's first round
     return X.loc[df.index]
