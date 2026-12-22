@@ -1,0 +1,404 @@
+{
+  "note": "Simulated telemetry. Epsilon is per record, before composition over rounds.",
+  "splits": 5,
+  "test_rows": 38693,
+  "test_stragglers": 874,
+  "bounds": {
+    "cpu_usage": [
+      0,
+      100
+    ],
+    "memory_usage": [
+      0,
+      100
+    ],
+    "network_bandwidth": [
+      0,
+      15
+    ],
+    "training_time": [
+      0,
+      150
+    ],
+    "local_loss": [
+      0,
+      2
+    ],
+    "local_accuracy": [
+      0,
+      100
+    ]
+  },
+  "results": [
+    {
+      "method": "no_noise",
+      "epsilon_per_record": null,
+      "repeats": 5,
+      "recall": 0.856,
+      "recall_range": [
+        0.766,
+        0.952
+      ],
+      "precision": 0.83,
+      "precision_range": [
+        0.661,
+        0.933
+      ],
+      "average_precision": 0.932,
+      "average_precision_range": [
+        0.913,
+        0.945
+      ]
+    },
+    {
+      "method": "local_flag_no_noise",
+      "epsilon_per_record": null,
+      "repeats": 5,
+      "recall": 0.846,
+      "recall_range": [
+        0.731,
+        0.909
+      ],
+      "precision": 0.817,
+      "precision_range": [
+        0.714,
+        0.955
+      ],
+      "average_precision": 0.928,
+      "average_precision_range": [
+        0.912,
+        0.943
+      ]
+    },
+    {
+      "method": "local_flag",
+      "epsilon_per_record": 1,
+      "repeats": 50,
+      "recall": 0.66,
+      "recall_range": [
+        0.531,
+        0.735
+      ],
+      "precision": 0.053,
+      "precision_range": [
+        0.039,
+        0.067
+      ]
+    },
+    {
+      "method": "local_flag",
+      "epsilon_per_record": 4,
+      "repeats": 50,
+      "recall": 0.833,
+      "recall_range": [
+        0.703,
+        0.909
+      ],
+      "precision": 0.461,
+      "precision_range": [
+        0.415,
+        0.522
+      ]
+    },
+    {
+      "method": "local_flag",
+      "epsilon_per_record": 8,
+      "repeats": 50,
+      "recall": 0.846,
+      "recall_range": [
+        0.731,
+        0.909
+      ],
+      "precision": 0.804,
+      "precision_range": [
+        0.693,
+        0.946
+      ]
+    },
+    {
+      "method": "local_flag",
+      "epsilon_per_record": 16,
+      "repeats": 50,
+      "recall": 0.846,
+      "recall_range": [
+        0.731,
+        0.909
+      ],
+      "precision": 0.817,
+      "precision_range": [
+        0.714,
+        0.955
+      ]
+    },
+    {
+      "method": "local_flag",
+      "epsilon_per_record": 32,
+      "repeats": 50,
+      "recall": 0.846,
+      "recall_range": [
+        0.731,
+        0.909
+      ],
+      "precision": 0.817,
+      "precision_range": [
+        0.714,
+        0.955
+      ]
+    },
+    {
+      "method": "local_flag",
+      "epsilon_per_record": 64,
+      "repeats": 50,
+      "recall": 0.846,
+      "recall_range": [
+        0.731,
+        0.909
+      ],
+      "precision": 0.817,
+      "precision_range": [
+        0.714,
+        0.955
+      ]
+    },
+    {
+      "method": "laplace_all",
+      "epsilon_per_record": 1,
+      "repeats": 5,
+      "recall": 0.457,
+      "recall_range": [
+        0.022,
+        0.99
+      ],
+      "precision": 0.024,
+      "precision_range": [
+        0.01,
+        0.036
+      ],
+      "average_precision": 0.025,
+      "average_precision_range": [
+        0.021,
+        0.027
+      ]
+    },
+    {
+      "method": "laplace_all",
+      "epsilon_per_record": 4,
+      "repeats": 5,
+      "recall": 0.459,
+      "recall_range": [
+        0.177,
+        0.869
+      ],
+      "precision": 0.025,
+      "precision_range": [
+        0.02,
+        0.029
+      ],
+      "average_precision": 0.024,
+      "average_precision_range": [
+        0.02,
+        0.029
+      ]
+    },
+    {
+      "method": "laplace_all",
+      "epsilon_per_record": 8,
+      "repeats": 5,
+      "recall": 0.329,
+      "recall_range": [
+        0.166,
+        0.464
+      ],
+      "precision": 0.028,
+      "precision_range": [
+        0.02,
+        0.033
+      ],
+      "average_precision": 0.031,
+      "average_precision_range": [
+        0.023,
+        0.035
+      ]
+    },
+    {
+      "method": "laplace_all",
+      "epsilon_per_record": 16,
+      "repeats": 5,
+      "recall": 0.15,
+      "recall_range": [
+        0.06,
+        0.26
+      ],
+      "precision": 0.061,
+      "precision_range": [
+        0.054,
+        0.068
+      ],
+      "average_precision": 0.047,
+      "average_precision_range": [
+        0.039,
+        0.058
+      ]
+    },
+    {
+      "method": "laplace_all",
+      "epsilon_per_record": 32,
+      "repeats": 5,
+      "recall": 0.215,
+      "recall_range": [
+        0.117,
+        0.297
+      ],
+      "precision": 0.141,
+      "precision_range": [
+        0.101,
+        0.219
+      ],
+      "average_precision": 0.105,
+      "average_precision_range": [
+        0.072,
+        0.131
+      ]
+    },
+    {
+      "method": "laplace_all",
+      "epsilon_per_record": 64,
+      "repeats": 5,
+      "recall": 0.364,
+      "recall_range": [
+        0.266,
+        0.538
+      ],
+      "precision": 0.384,
+      "precision_range": [
+        0.232,
+        0.592
+      ],
+      "average_precision": 0.344,
+      "average_precision_range": [
+        0.273,
+        0.419
+      ]
+    },
+    {
+      "method": "laplace_two",
+      "epsilon_per_record": 1,
+      "repeats": 5,
+      "recall": 0.773,
+      "recall_range": [
+        0.29,
+        0.989
+      ],
+      "precision": 0.024,
+      "precision_range": [
+        0.022,
+        0.027
+      ],
+      "average_precision": 0.026,
+      "average_precision_range": [
+        0.022,
+        0.03
+      ]
+    },
+    {
+      "method": "laplace_two",
+      "epsilon_per_record": 4,
+      "repeats": 5,
+      "recall": 0.311,
+      "recall_range": [
+        0.031,
+        0.988
+      ],
+      "precision": 0.036,
+      "precision_range": [
+        0.025,
+        0.06
+      ],
+      "average_precision": 0.032,
+      "average_precision_range": [
+        0.027,
+        0.037
+      ]
+    },
+    {
+      "method": "laplace_two",
+      "epsilon_per_record": 8,
+      "repeats": 5,
+      "recall": 0.365,
+      "recall_range": [
+        0.219,
+        0.602
+      ],
+      "precision": 0.056,
+      "precision_range": [
+        0.037,
+        0.087
+      ],
+      "average_precision": 0.053,
+      "average_precision_range": [
+        0.038,
+        0.071
+      ]
+    },
+    {
+      "method": "laplace_two",
+      "epsilon_per_record": 16,
+      "repeats": 5,
+      "recall": 0.285,
+      "recall_range": [
+        0.228,
+        0.343
+      ],
+      "precision": 0.15,
+      "precision_range": [
+        0.075,
+        0.188
+      ],
+      "average_precision": 0.135,
+      "average_precision_range": [
+        0.103,
+        0.193
+      ]
+    },
+    {
+      "method": "laplace_two",
+      "epsilon_per_record": 32,
+      "repeats": 5,
+      "recall": 0.407,
+      "recall_range": [
+        0.307,
+        0.591
+      ],
+      "precision": 0.31,
+      "precision_range": [
+        0.2,
+        0.407
+      ],
+      "average_precision": 0.336,
+      "average_precision_range": [
+        0.307,
+        0.39
+      ]
+    },
+    {
+      "method": "laplace_two",
+      "epsilon_per_record": 64,
+      "repeats": 5,
+      "recall": 0.517,
+      "recall_range": [
+        0.343,
+        0.714
+      ],
+      "precision": 0.488,
+      "precision_range": [
+        0.351,
+        0.568
+      ],
+      "average_precision": 0.511,
+      "average_precision_range": [
+        0.407,
+        0.599
+      ]
+    }
+  ]
+}

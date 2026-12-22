@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      # The default Linux build of PyTorch includes several GB of GPU libraries.
+      - run: pip install torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-dev.txt
+      - name: Start databases
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - name: Run tests
+        env:
+          FEDLINEAGE_TEST_POSTGRES: "1"
+          FEDLINEAGE_TEST_NEO4J: "1"
+        run: pytest -v
+      - name: Database logs
+        if: failure()
+        run: docker compose logs

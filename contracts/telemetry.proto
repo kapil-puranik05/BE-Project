@@ -1,0 +1,74 @@
+// FedClient -> FedGateway telemetry contract (report section 4.1).
+// Unavailable metrics are left unset. They must never be sent as zero.
+syntax = "proto3";
+
+package fedlineage.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message TelemetryRecord {
+  string schema_version = 1;
+  string event_id = 2;       // UUID; a retry reuses it, so repeats can be ignored
+  string experiment_id = 3;
+  string client_id = 4;      // pseudonym, never a real client name
+  uint32 round = 5;          // starts at 1
+  google.protobuf.Timestamp captured_at = 6;
+  SystemMetrics system = 7;
+  TrainingMetrics training = 8;
+  string software_version = 9;
+  map<string, string> hyperparameters = 10;
+  bool ldp_applied = 11;
+  PrivacySpend telemetry_privacy = 12;  // spent by releasing this record
+  PrivacySpend training_privacy = 13;   // spent by DP training in this round
+}
+
+message SystemMetrics {
+  optional double cpu_percent = 1;
+  optional double memory_percent = 2;
+  optional double gpu_memory_percent = 3;
+  optional double temperature_c = 4;
+  optional double bandwidth_mb_s = 5;
+}
+
+message TrainingMetrics {
+  optional double loss = 1;
+  optional double accuracy_percent = 2;
+  optional double training_time_s = 3;
+}
+
+message PrivacySpend {
+  double epsilon = 1;
+  double delta = 2;
+}
+
+enum AttestationType {
+  ATTESTATION_TYPE_UNSPECIFIED = 0;
+  ATTESTATION_TYPE_SOFTWARE = 1;  // reduced assurance
+  ATTESTATION_TYPE_TPM = 2;
+  ATTESTATION_TYPE_TEE = 3;
+}
+
+// The signature covers the exact bytes in `record`, because Protocol Buffers
+// does not guarantee that re-serialising a message gives the same bytes.
+message SignedTelemetry {
+  bytes record = 1;  // serialised TelemetryRecord
+  bytes signature = 2;
+  string key_id = 3;
+  AttestationType attestation_type = 4;
+}
+
+message TelemetryAck {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_ACCEPTED = 1;
+    STATUS_DUPLICATE = 2;
+    STATUS_REJECTED = 3;
+  }
+  string event_id = 1;
+  Status status = 2;
+  string reason = 3;
+}
+
+service FedGateway {
+  rpc StreamTelemetry(stream SignedTelemetry) returns (stream TelemetryAck);
+}

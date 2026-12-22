@@ -1,6 +1,15 @@
-numpy
-pandas
-streamlit
-plotly
-networkx
-scikit-learn
+# Python 3.12 is required: Flower's simulation backend is not available
+# on Windows with Python 3.13.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1
+networkx==3.7
+plotly==7.2.0
+streamlit==1.69.0
+flwr[simulation]==1.47.0
+torch==2.16.0
+torchvision==0.29.2
+protobuf==6.33.6
+jsonschema==4.26.0
+neo4j==6.4.1
+psycopg[binary]==3.3.10

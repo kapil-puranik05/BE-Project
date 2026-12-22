@@ -5,3 +5,9 @@ __pycache__/
 # Regenerate with telemetry_generator.py and straggler_model.py
 data/straggler_telemetry.csv
 models/
+.venv/
+.env
+.pytest_cache/
+runs/
+data/cifar-100/
+*.local.md
