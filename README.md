@@ -13,7 +13,7 @@ This repository contains the complete **Review 3 simulation proof-of-concept**, 
 3. **Model Lineage Graph & Root-Cause Investigation** (`lineage.py`, `data/lineage.json`)
 4. **Straggler Detection Model** (`telemetry_generator.py`, `straggler_model.py`)
 
-> **Note:** All FL data here is simulated. No federated model is trained: the global accuracy, loss and experiment results are predefined values in `simulation.py`. The straggler detector is a real trained classifier, but it learns from simulated telemetry.
+> **Note:** The dashboard uses simulated data: its accuracy, loss and experiment results are predefined values in `simulation.py`. Real federated training is available separately in `fl/` and is not connected to the dashboard yet. The straggler detector is a real trained classifier, but it learns from simulated telemetry.
 
 ---
 
@@ -28,6 +28,14 @@ FedLineage/
 ├── telemetry_generator.py     # Generates labelled telemetry to train the straggler model
 ├── straggler_model.py         # Trains, evaluates and runs the straggler model
 │
+├── fl/                        # Real federated training with Flower and PyTorch
+├── contracts/                 # Telemetry message (.proto) and OpenLineage FL event schemas
+├── db/                        # PostgreSQL and Neo4j schemas, applied by db/migrate.py
+├── docker-compose.yml         # PostgreSQL / TimescaleDB and Neo4j
+├── evaluation/                # Early privacy test
+├── tests/                     # Automated tests
+├── docs/                      # Development plan, status and privacy proposal
+│
 ├── data/
 │   ├── clients.csv            # 50 rows: 5 clients × 10 rounds telemetry (CPU, RAM, BW, Time, Loss, Acc, Status)
 │   ├── rounds.csv             # 10 rows: Global accuracy, loss, communication MB, round duration
@@ -40,6 +48,7 @@ FedLineage/
 │   └── straggler_model.joblib # Trained model (generated, not in Git)
 │
 ├── requirements.txt           # Python package dependencies
+├── requirements-dev.txt       # Adds test and code generation tools
 ├── Readme                     # Quick-start commands
 └── README.md                  # Documentation and demo guide
 ```
@@ -49,20 +58,22 @@ FedLineage/
 ## ⚙️ Installation & Setup
 
 ### 1. Clone & Setup Environment
+Use **Python 3.12**. Flower's simulation backend is not available on Windows with Python 3.13.
 ```bash
 # Clone the repository
 git clone <repo-url>
 cd BE-Project
 
-# Create and activate virtual environment (optional)
-python -m venv venv
+# Create and activate a virtual environment
 # Windows:
-venv\Scripts\activate
+py -3.12 -m venv .venv
+.venv\Scripts\activate
 # Linux/macOS:
-source venv/bin/activate
+python3.12 -m venv .venv
+source .venv/bin/activate
 
-# Install required dependencies
-pip install -r requirements.txt
+# Install dependencies, including test tools
+pip install -r requirements-dev.txt
 ```
 
 ### 2. Generate Simulated Metadata
@@ -85,6 +96,37 @@ streamlit run app.py
 ```
 The dashboard will open automatically in your browser at `http://localhost:8501`.
 
+### 5. Run the Tests
+```bash
+pytest
+```
+Database tests are skipped unless the databases are running (see below).
+
+### 6. Run Real Federated Training
+```bash
+python -m fl.run --fault client-3:6,7:slow:4 --fault client-2:4:disconnect
+```
+This trains a small CNN on CIFAR-100 with 5 simulated clients for 10 rounds. The first run downloads the dataset (about 170 MB). Add `--dataset synthetic` for a quick trial without the download, or `--help` for all options.
+
+Each run is saved in `runs/<experiment>/`:
+
+| File | Contents |
+|---|---|
+| `events.jsonl` | One lineage event per aggregation: the updates, their weights and hashes, and the previous and new model |
+| `rounds.jsonl` | Accuracy, loss, client metrics and failures for each round |
+| `faults.json` | Faults injected on purpose, kept apart so detectors can be scored against them |
+| `checkpoints/` | Every global model, for rollback |
+
+The dashboard does not show these runs yet; it still uses the simulated data in `data/`.
+
+### 7. Start the Databases (needed from Increment 1)
+Install Docker, copy `.env.example` to `.env`, and set your own passwords. Then:
+```bash
+docker compose up -d --wait
+python -m db.migrate
+```
+To include the database tests, set `FEDLINEAGE_TEST_POSTGRES=1` and `FEDLINEAGE_TEST_NEO4J=1` before running `pytest`.
+
 ---
 
 <a id="straggler-detection-model"></a>
@@ -103,13 +145,13 @@ The runs are split 70% / 15% / 15% into training, validation and test sets. Thes
 
 | Method | Precision | Recall | F1 |
 |---|---|---|---|
-| **Straggler model** | 0.84 | 0.83 | **0.83** |
+| **Straggler model** | 0.84 | 0.86 | **0.85** |
 | Rule: training time vs. the client's own past | 0.42 | 0.70 | 0.52 |
 | Rule: training time vs. other clients | 0.18 | 0.43 | 0.26 |
 
 Accuracy is not reported because always predicting "healthy" would score about 98%.
 
-More data helps at first: F1 rises from 0.71 with 5 training runs to 0.83 with 25, then levels off. In the demo data (`data/clients.csv`), the model flags only C3 in Round 7.
+More data helps at first: F1 rises from 0.67 with 5 training runs to 0.82 with 25, then slowly to 0.85 with all 280. In the demo data (`data/clients.csv`), the model flags only C3 in Round 7.
 
 ### Use the Model
 ```python
@@ -164,7 +206,7 @@ Use this exact step-by-step script during your Review 3 demonstration:
 ### Step 7: Show the Straggler Model (optional)
 * **Action:** Before the demo, run `python telemetry_generator.py` once. Then run `python straggler_model.py` in a terminal and show the results table and the flagged client.
 * **Script:**  
-  > *"We also trained a straggler detection model on simulated telemetry. On simulated runs it had not seen, it reaches an F1 score of 0.83, compared with 0.52 for the better of two simple training-time rules. In our demo data it flags only Client C3 in Round 7. Testing it on real clients and connecting it to the dashboard are future work."*
+  > *"We also trained a straggler detection model on simulated telemetry. On simulated runs it had not seen, it reaches an F1 score of 0.85, compared with 0.52 for the better of two simple training-time rules. In our demo data it flags only Client C3 in Round 7. Testing it on real clients and connecting it to the dashboard are future work."*
 
 ---
 
