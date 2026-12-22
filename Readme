@@ -1,9 +1,9 @@
 FedLineage quick start (see README.md for full documentation)
 
 Create and activate a virtual environment:
-python -m venv venv
-venv\Scriptsctivate          (Windows)
-source venv/bin/activate       (Linux/macOS)
+py -3.12 -m venv .venv          (Linux/macOS: python3.12 -m venv .venv)
+.venv\Scripts\activate          (Windows)
+source .venv/bin/activate       (Linux/macOS)
 
 Install dependencies:
 pip install -r requirements.txt

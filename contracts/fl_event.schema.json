@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fedlineage.invalid/schemas/1-0-0/fl_event.schema.json",
+  "title": "OpenLineage FL extension",
+  "description": "One completed aggregation. Inputs are the client updates and the previous global model; the output is the new global model.",
+  "allOf": [
+    { "$ref": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent" },
+    {
+      "type": "object",
+      "required": ["eventType", "run", "inputs", "outputs"],
+      "properties": {
+        "eventType": { "const": "COMPLETE" },
+        "run": {
+          "required": ["facets"],
+          "properties": {
+            "facets": {
+              "required": ["fedlineage_aggregation"],
+              "properties": { "fedlineage_aggregation": { "$ref": "#/$defs/AggregationFacet" } }
+            }
+          }
+        },
+        "inputs": {
+          "minItems": 2,
+          "items": {
+            "required": ["facets"],
+            "properties": {
+              "facets": {
+                "oneOf": [{ "required": ["fedlineage_update"] }, { "required": ["fedlineage_model"] }],
+                "properties": {
+                  "fedlineage_update": { "$ref": "#/$defs/UpdateFacet" },
+                  "fedlineage_model": { "$ref": "#/$defs/ModelFacet" }
+                }
+              }
+            }
+          }
+        },
+        "outputs": {
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "required": ["facets"],
+            "properties": {
+              "facets": {
+                "required": ["fedlineage_model"],
+                "properties": { "fedlineage_model": { "$ref": "#/$defs/ModelFacet" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "AggregationFacet": {
+      "type": "object",
+      "required": ["aggregationId", "experimentId", "round", "selectedClients", "participants", "strategy", "startTime"],
+      "properties": {
+        "aggregationId": { "$ref": "#/$defs/id" },
+        "experimentId": { "$ref": "#/$defs/id" },
+        "round": { "type": "integer", "minimum": 1 },
+        "selectedClients": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "participants": {
+          "description": "The participation set S_t: clients whose updates were aggregated.",
+          "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" }
+        },
+        "strategy": { "$ref": "#/$defs/id" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "hyperparameters": { "type": "object" }
+      }
+    },
+    "UpdateFacet": {
+      "type": "object",
+      "required": ["updateId", "clientId", "baseModelId", "updateType", "weight", "sha256"],
+      "properties": {
+        "updateId": { "$ref": "#/$defs/id" },
+        "clientId": { "$ref": "#/$defs/id" },
+        "baseModelId": { "description": "Global model the client trained from; older than the previous model if the update is stale.", "$ref": "#/$defs/id" },
+        "updateType": { "enum": ["full_weights", "lora_adapter", "quantised_tensor", "other"] },
+        "rank": { "type": "integer", "minimum": 1 },
+        "precision": { "type": "string" },
+        "weight": { "description": "Normalised aggregation weight.", "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "attestation": { "type": "string" },
+        "epsilon": { "type": "number", "minimum": 0 },
+        "delta": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "if": { "properties": { "updateType": { "const": "lora_adapter" } } },
+      "then": { "required": ["rank"] }
+    },
+    "ModelFacet": {
+      "type": "object",
+      "required": ["modelId", "version", "sha256"],
+      "properties": {
+        "modelId": { "$ref": "#/$defs/id" },
+        "version": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

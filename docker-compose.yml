@@ -1,0 +1,44 @@
+# FedLineage databases. Copy .env.example to .env first, then:
+#   docker compose up -d --wait
+#   python -m db.migrate
+# Ports are only reachable from this computer.
+name: fedlineage
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.32.3-pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fedlineage}
+      POSTGRES_USER: ${POSTGRES_USER:-fedlineage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"  # 5433 avoids a local PostgreSQL install
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h makes this wait for the real server, not the temporary one used at first start
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  neo4j:
+    image: neo4j:2026.11.0-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512M
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  postgres-data:
+  neo4j-data:
