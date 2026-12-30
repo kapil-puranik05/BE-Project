@@ -224,7 +224,8 @@ Simulated clients share one computer, so also measure H1 with a few clients as s
 
 ## 8. Suggested ownership
 
-These are based on the report's module effort and past commits. Adjust them as a team.
+The current two-person split is in [WORK_SPLIT.md](WORK_SPLIT.md). The table below is the earlier
+four-person suggestion, based on the report's module effort and past commits.
 
 | Member | Main modules | Report effort (person-months) |
 |---|---|---|
